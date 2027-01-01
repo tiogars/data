@@ -1,6 +1,12 @@
 spring:
   application:
     name: data
+  ai:
+    mcp:
+      server:
+        enabled: false # Le transport est configure explicitement pour filtrer tools/list par client.
+        annotation-scanner:
+          enabled: false
 
   # Configuration de la base de données PostgreSQL
   datasource:

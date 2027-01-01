@@ -10,14 +10,15 @@ Le choix se fait depuis la page **Configuration URL d'authentification** (`/auth
 ## Objectif et périmètre
 
 - permettre de se passer d'un fournisseur d'identité externe
-- réutiliser les comptes déjà gérés dans l'application (rôles `ADMIN` et `USER`)
-- conserver le mode OIDC existant, sans changement de comportement tant qu'il n'est pas désactivé
+- utiliser les comptes déjà gérés dans l'application et leurs rôles `ADMIN`, `USER` ou `MCP_REVIEWER`
+- conserver le mode OIDC pour les utilisateurs qui disposent d'un fournisseur d'identité
 
 Hors périmètre actuel :
 
 - l'application mobile Flutter continue d'utiliser OIDC
-- aucune restriction d'accès par rôle au niveau des endpoints : `ADMIN` et `USER` accèdent aux mêmes ressources
 - pas de renouvellement de jeton : il faut se reconnecter à l'expiration
+
+Les écritures de gestion des comptes et le paramétrage MCP exigent un compte `ADMIN`. Le rôle `MCP_REVIEWER` permet de traiter les [propositions MCP](../1.2.3-mcp/index.md) et ne donne pas accès aux API métier. N'ajoutez pas ce rôle à `DATA_GATEWAY_AUTH_LOCAL_ALLOWED_ROLES`.
 
 ## Parcours utilisateur
 
@@ -56,7 +57,7 @@ Variables d'environnement de la `data-gateway` :
 | `DATA_GATEWAY_AUTH_OIDC_ENABLED` | `true` | Accepter les jetons OIDC |
 | `DATA_GATEWAY_AUTH_LOCAL_ENABLED` | `true` | Accepter les jetons des comptes en base et exposer `/auth/login` |
 | `DATA_GATEWAY_AUTH_LOCAL_ISSUER` | `data-server` | Émetteur (`iss`) attendu dans les jetons locaux |
-| `DATA_GATEWAY_AUTH_LOCAL_ALLOWED_ROLES` | `ADMIN,USER` | Rôles autorisés pour les jetons locaux |
+| `DATA_GATEWAY_AUTH_LOCAL_ALLOWED_ROLES` | `ADMIN,USER` | Rôles locaux autorisés sur les routes générales |
 | `DATA_GATEWAY_RATE_LIMIT_LOGIN_CAPACITY` | `10` | Tentatives de connexion par période |
 
 Propriétés du `data-server` : `data.auth.jwt.issuer` (défaut `data-server`, doit correspondre à `DATA_GATEWAY_AUTH_LOCAL_ISSUER`) et `data.auth.jwt.validity` (défaut `PT8H`).
@@ -75,7 +76,7 @@ La page de connexion et la page `/auth-config` s'empilent verticalement sur mobi
 | « Trop de tentatives de connexion. » | Limite de débit atteinte (HTTP 429) | Attendre une minute |
 | Redirection vers `/login` après un redémarrage | Clé de signature régénérée, jeton invalide | Se reconnecter |
 | `/login` propose seulement la connexion OIDC | L'interrupteur est encore actif | Le désactiver dans `/auth-config` puis enregistrer |
-| Accès conservé après changement de rôle ou désactivation de compte | Le jeton en cours reste valide jusqu'à expiration | Attendre l'expiration ou redémarrer le `data-server` |
+| Accès général conservé après changement de rôle ou désactivation | Les routes générales utilisent le rôle signé jusqu'à l'expiration. Les routes MCP humaines et l'écriture des comptes vérifient aussi le compte en base. | Attendre l'expiration ou redémarrer le `data-server` si l'accès général doit cesser immédiatement |
 | 401 côté gateway avec un jeton local | `data.auth.jwt.issuer` ≠ `DATA_GATEWAY_AUTH_LOCAL_ISSUER` | Aligner les deux valeurs |
 
 ## Glossaire

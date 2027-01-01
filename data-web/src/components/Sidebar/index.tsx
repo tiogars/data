@@ -17,6 +17,7 @@ import ExpandMore from "@mui/icons-material/ExpandMore";
 import { renderMenuItemIcon } from "../../features/menuItem/iconRegistry";
 import { useListMenuItemsQuery } from "../../services/menuItemApi";
 import { useOidcAuth } from "../../auth/OidcAuthProvider";
+import { getLocalSession } from "../../services/localAuth";
 
 import type { FC, ReactNode } from "react";
 import type { MenuItem } from "../../services/menuItemApi";
@@ -184,9 +185,13 @@ const Sidebar: FC<SidebarProps> = ({ open, onClose }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const location = useLocation();
-  const { isAuthenticated } = useOidcAuth();
+  const { isAuthenticated, authMode } = useOidcAuth();
+  const localRole = authMode === "local" ? getLocalSession()?.role : undefined;
+  const reviewOnly = localRole === "MCP_REVIEWER";
+  const showMcpAdmin = isAuthenticated && (localRole === "ADMIN" || authMode === "oidc");
+  const showMcpReview = isAuthenticated && (reviewOnly || authMode === "oidc");
   const { data, isError, isLoading } = useListMenuItemsQuery(undefined, {
-    skip: !isAuthenticated,
+    skip: !isAuthenticated || reviewOnly,
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
   });
@@ -202,8 +207,6 @@ const Sidebar: FC<SidebarProps> = ({ open, onClose }) => {
   const drawerWidth = open ? DRAWER_EXPANDED_WIDTH : DRAWER_COLLAPSED_WIDTH;
 
   const dynamicItems: SidebarItemData[] = useMemo(() => {
-    if (!data?.items) return [];
-
     const toSidebarItemData = (item: MenuItem): SidebarItemData | null => {
       if (!item.id || !item.label) {
         return null;
@@ -222,10 +225,17 @@ const Sidebar: FC<SidebarProps> = ({ open, onClose }) => {
       };
     };
 
-    return data.items
+    const items = (reviewOnly ? [] : data?.items ?? [])
       .map(toSidebarItemData)
       .filter((item): item is SidebarItemData => item !== null);
-  }, [data?.items]);
+    if (showMcpAdmin) items.push({
+      id: "mcp-admin", label: "Paramétrage MCP", path: "/mcp-admin", icon: renderMenuItemIcon("settings"),
+    });
+    if (showMcpReview) items.push({
+      id: "mcp-review", label: "Validation MCP", path: "/mcp-review", icon: renderMenuItemIcon("settings"),
+    });
+    return items;
+  }, [data?.items, reviewOnly, showMcpAdmin, showMcpReview]);
 
   const selectedExpandedGroupIds = useMemo(
     () => findExpandedGroupIdsForPath(dynamicItems, location.pathname),

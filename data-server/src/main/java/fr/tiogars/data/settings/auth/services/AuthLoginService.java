@@ -62,7 +62,7 @@ public class AuthLoginService {
         }
 
         UserAccountEntity user = account.get();
-        IssuedToken token = authTokenService.issueToken(user.getUsername(), user.getRole());
+        IssuedToken token = authTokenService.issueToken(user.getId(), user.getUsername(), user.getRole());
         return new AuthLoginResponse(token.value(), "Bearer", token.validity().toSeconds(), user.getUsername(), user.getRole());
     }
 

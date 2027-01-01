@@ -1,4 +1,10 @@
 spring:
+  ai:
+    mcp:
+      server:
+        enabled: false
+        annotation-scanner:
+          enabled: false
   modulith:
     detection-strategy: fr.tiogars.data.DataModuleDetectionStrategy
   datasource:

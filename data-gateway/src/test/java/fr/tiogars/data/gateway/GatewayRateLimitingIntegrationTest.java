@@ -58,6 +58,25 @@ class GatewayRateLimitingIntegrationTest {
 		registry.add("data.gateway.rate-limit.capacity", () -> 2);
 		registry.add("data.gateway.rate-limit.period", () -> "PT10M");
 		registry.add("data.gateway.rate-limit.tokens", () -> 1);
+		registry.add("data.gateway.rate-limit.mcp-capacity", () -> 1);
+		registry.add("data.gateway.rate-limit.mcp-period", () -> "PT10M");
+	}
+
+	@Test
+	void shouldRateLimitMcpAndPreserveTheBearerHeader() throws InterruptedException {
+		mockWebServer.enqueue(new MockResponse().setResponseCode(401));
+		HttpHeaders headers = new HttpHeaders();
+		headers.setBearerAuth("mcp_test");
+		headers.set("X-Forwarded-For", "203.0.113.1");
+		var first = testRestTemplate.exchange("/mcp", HttpMethod.POST, new HttpEntity<>(headers), String.class);
+		headers.set("X-Forwarded-For", "203.0.113.2");
+		var second = testRestTemplate.exchange("/mcp", HttpMethod.POST, new HttpEntity<>(headers), String.class);
+
+		assertThat(first.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+		assertThat(second.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+		var forwarded = mockWebServer.takeRequest();
+		assertThat(forwarded.getPath()).isEqualTo("/mcp");
+		assertThat(forwarded.getHeader(HttpHeaders.AUTHORIZATION)).isEqualTo("Bearer mcp_test");
 	}
 
 	@Test

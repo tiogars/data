@@ -31,7 +31,9 @@ public class GatewayRoutesConfiguration {
 			@Value("${data.gateway.rate-limit.tokens:1}") int tokens
 	) {
 		var builder = route("data_server_routes")
-				.route(path("/api/**"), http());
+				.route(path("/api/**"), http())
+				.route(path("/mcp-admin").or(path("/mcp-admin/**"))
+						.or(path("/mcp-review")).or(path("/mcp-review/**")), http());
 
 		builder = builder.route(request -> domainPathRegistry.matches(request.path()), http());
 
@@ -47,7 +49,26 @@ public class GatewayRoutesConfiguration {
 						.setPeriod(period)
 						.setTokens(tokens)
 						.setStatusCode(HttpStatus.TOO_MANY_REQUESTS)
-						.setKeyResolver(this::resolveClientKey)))
+						.setKeyResolver(request -> "data:" + resolveClientKey(request))))
+				.build();
+	}
+
+	@Bean
+	@Order(Ordered.HIGHEST_PRECEDENCE)
+	RouterFunction<ServerResponse> mcpTransportRoute(
+			@Value("${data.gateway.downstream-base-url}") String downstreamBaseUrl,
+			@Value("${data.gateway.rate-limit.mcp-capacity:60}") int capacity,
+			@Value("${data.gateway.rate-limit.mcp-period:PT1M}") Duration period) {
+		return route("mcp_transport")
+				.route(path("/mcp"), http())
+				.before(uri(downstreamBaseUrl))
+				.filter(rateLimit(c -> c
+						.setCapacity(capacity)
+						.setPeriod(period)
+						.setTokens(1)
+						.setStatusCode(HttpStatus.TOO_MANY_REQUESTS)
+						.setKeyResolver(request -> request.remoteAddress()
+								.map(address -> "mcp:" + address.getAddress().getHostAddress()).orElse("mcp:unknown"))))
 				.build();
 	}
 
@@ -68,7 +89,7 @@ public class GatewayRoutesConfiguration {
 						.setPeriod(period)
 						.setTokens(tokens)
 						.setStatusCode(HttpStatus.TOO_MANY_REQUESTS)
-						.setKeyResolver(this::resolveClientKey)))
+						.setKeyResolver(request -> "login:" + resolveClientKey(request))))
 				.build();
 	}
 

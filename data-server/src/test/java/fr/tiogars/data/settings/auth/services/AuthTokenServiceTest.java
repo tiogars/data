@@ -19,7 +19,7 @@ class AuthTokenServiceTest {
     void shouldIssueTokenVerifiableWithPublishedPublicKey() throws Exception {
         AuthTokenService service = new AuthTokenService("data-server", Duration.ofMinutes(30));
 
-        SignedJWT jwt = SignedJWT.parse(service.issueToken("tiogars", "ADMIN").value());
+        SignedJWT jwt = SignedJWT.parse(service.issueToken("account-id", "tiogars", "ADMIN").value());
 
         JWKSet jwkSet = JWKSet.parse(service.publicJwkSet());
         RSAKey publicKey = (RSAKey) jwkSet.getKeyByKeyId(jwt.getHeader().getKeyID());

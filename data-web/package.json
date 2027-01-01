@@ -8,7 +8,7 @@
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:coverage": "vitest run --config vitest.unit.config.ts --coverage",
     "lint": "eslint .",
-    "openapi:pull": "powershell -Command \"$content = Invoke-RestMethod -Uri 'http://localhost:8080/v3/api-docs'; $content | ConvertTo-Json -Depth 100 | Set-Content -Path 'openapi-section.json'\"",
+    "openapi:pull": "powershell -Command \"$ErrorActionPreference = 'Stop'; $url = $env:DATA_OPENAPI_URL; if (-not $url) { $url = 'http://localhost:8080/v3/api-docs' }; $content = Invoke-RestMethod -Uri $url; $content | ConvertTo-Json -Depth 100 | Set-Content -Path 'openapi-section.json'\"",
     "rtk:codegen": "rtk-query-codegen-openapi openapi-config.ts",
     "generate:apis": "pnpm run openapi:pull && pnpm run rtk:codegen",
     "preview": "vite preview",

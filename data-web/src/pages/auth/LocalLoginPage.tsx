@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, Navigate } from 'react-router-dom';
 import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useOidcAuth } from '../../auth/OidcAuthProvider';
+import { getLocalSession } from '../../services/localAuth';
 
 interface LocalLoginFormValues {
   username: string;
@@ -11,7 +12,6 @@ interface LocalLoginFormValues {
 
 export const LocalLoginPage = () => {
   const { authMode, isAuthenticated, isLoading, login, loginWithCredentials } = useOidcAuth();
-  const navigate = useNavigate();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
@@ -20,14 +20,13 @@ export const LocalLoginPage = () => {
   } = useForm<LocalLoginFormValues>({ defaultValues: { username: '', password: '' } });
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={getLocalSession()?.role === 'MCP_REVIEWER' ? '/mcp-review' : '/'} replace />;
   }
 
   const onSubmit = async (values: LocalLoginFormValues) => {
     setSubmitError(null);
     try {
       await loginWithCredentials(values.username.trim(), values.password);
-      navigate('/', { replace: true });
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Echec de la connexion.');
     }

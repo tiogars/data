@@ -13,7 +13,7 @@ class DataModuleArchitectureTest {
         var modules = ApplicationModules.of(DataApplication.class);
 
         assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
-            .containsExactlyInAnyOrder("cave", "common", "dev", "docs", "games", "locations",
+            .containsExactlyInAnyOrder("cave", "common", "dev", "docs", "games", "locations", "mcp",
                 "products", "settings", "softwares", "sync", "system", "vehicles");
 
         modules.verify();

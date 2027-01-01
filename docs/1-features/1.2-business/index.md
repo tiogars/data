@@ -48,6 +48,7 @@ Certains domaines ont une UX dédiée:
 | Car | tableau de bord (`/car/dashboard`), liste, création, édition |
 | Car Mileage | vue tableau (`/car-mileage/table`) et formulaire dédié (`/car-mileage/form`) |
 | Android | liste principale et vue des releases (`/android/releases`) |
+| MCP | [paramétrage n8n et validation humaine des propositions](./1.2.3-mcp/index.md) |
 
 ## Responsive et impression
 

@@ -26,7 +26,7 @@ export const UserAccountEditPage: FC<UserAccountEditPageProps> = ({ id }) => {
       reset({
         username: data.username ?? '',
         password: '',
-        role: (data.role === 'ADMIN' ? 'ADMIN' : 'USER'),
+        role: data.role === 'ADMIN' || data.role === 'MCP_REVIEWER' ? data.role : 'USER',
         enabled: data.enabled ?? true,
       });
     }

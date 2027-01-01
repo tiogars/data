@@ -1,5 +1,6 @@
 package fr.tiogars.data.settings.auth.services;
 
+import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -56,17 +57,19 @@ public class AuthTokenService {
     /**
      * Emet un jeton signe pour l'utilisateur donne.
      *
+     * @param accountId identifiant stable du compte en base
      * @param username nom de connexion, utilise comme sujet du jeton
-     * @param role role du compte (ADMIN ou USER)
+     * @param role role du compte
      * @return le jeton serialise et sa duree de validite
      */
-    public IssuedToken issueToken(String username, String role) {
+    public IssuedToken issueToken(String accountId, String username, String role) {
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plus(validity);
 
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
             .issuer(issuer)
             .subject(username)
+            .claim("account_id", accountId)
             .claim("preferred_username", username)
             .claim("roles", List.of(role))
             .issueTime(Date.from(issuedAt))
@@ -93,6 +96,15 @@ public class AuthTokenService {
      */
     public Map<String, Object> publicJwkSet() {
         return new JWKSet(signingKey.toPublicJWK()).toJSONObject();
+    }
+
+    /** Retourne la cle publique pour verifier les jetons locaux dans ce service. */
+    public RSAPublicKey verificationKey() {
+        try {
+            return signingKey.toRSAPublicKey();
+        } catch (JOSEException exception) {
+            throw new IllegalStateException("Cle publique JWT indisponible.", exception);
+        }
     }
 
     /**

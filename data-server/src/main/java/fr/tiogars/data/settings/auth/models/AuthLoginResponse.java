@@ -16,7 +16,7 @@ public class AuthLoginResponse {
     @Schema(description = "Le nom de connexion de l'utilisateur authentifie.", example = "admin")
     private String username;
 
-    @Schema(description = "Le role de l'utilisateur authentifie (ADMIN ou USER).", example = "ADMIN")
+    @Schema(description = "Le role de l'utilisateur authentifie (ADMIN, USER ou MCP_REVIEWER).", example = "ADMIN")
     private String role;
 
     public AuthLoginResponse() {

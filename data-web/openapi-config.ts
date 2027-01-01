@@ -10,6 +10,14 @@ const config: ConfigFile = {
     apiFile: "./src/services/emptyApi.ts",
     apiImport: "emptySplitApi",
     outputFiles: {
+        "./src/services/mcpApi.ts": {
+            exportName: "mcpApi",
+            filterEndpoints: [
+                "getMcpState", "setMcpState", "createMcpClient", "updateMcpClient",
+                "rotateMcpToken", "revokeMcpToken", "listMcpProposals", "getMcpProposal",
+                "approveMcpProposal", "rejectMcpProposal",
+            ],
+        },
         // android
         "./src/services/androidApi.ts": {
             exportName: "androidApi",

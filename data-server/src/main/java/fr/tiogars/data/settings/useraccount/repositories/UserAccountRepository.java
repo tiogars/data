@@ -12,5 +12,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccountEntity, 
 
     Optional<UserAccountEntity> findByUsername(String username);
 
+    boolean existsByRole(String role);
+
     List<UserAccountEntity> findAllByOrderByUsernameAsc();
 }

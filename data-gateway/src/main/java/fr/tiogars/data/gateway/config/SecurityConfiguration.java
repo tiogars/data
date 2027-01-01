@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationManagerResolver;
@@ -55,6 +56,16 @@ public class SecurityConfiguration {
 	private static final String JWKS_PATH = "/auth/jwks";
 
 	@Bean
+	@Order(1)
+	SecurityFilterChain mcpTransportSecurity(HttpSecurity http) throws Exception {
+		return http.securityMatcher("/mcp")
+				.csrf(csrf -> csrf.disable())
+				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+				.build();
+	}
+
+	@Bean
 	public SecurityFilterChain securityFilterChain(
 			HttpSecurity http,
 			GatewaySecurityProperties properties,
@@ -84,7 +95,8 @@ public class SecurityConfiguration {
 					auth
 							.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 							.requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
-							.requestMatchers("/server-info/domain-paths", "/auth/jwks").denyAll();
+							.requestMatchers("/server-info/domain-paths", "/auth/jwks", "/mcp/**").denyAll()
+							.requestMatchers("/mcp-admin", "/mcp-admin/**", "/mcp-review", "/mcp-review/**").authenticated();
 					if (local.isEnabled()) {
 						auth.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll();
 					} else {

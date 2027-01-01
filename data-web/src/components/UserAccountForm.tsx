@@ -8,7 +8,7 @@ import { Controller, useFormContext } from 'react-hook-form';
 export type UserAccountFormValues = {
   username: string;
   password: string;
-  role: 'ADMIN' | 'USER';
+  role: 'ADMIN' | 'USER' | 'MCP_REVIEWER';
   enabled: boolean;
 };
 
@@ -53,20 +53,27 @@ const UserAccountForm = ({ disabled = false, passwordRequired = true }: UserAcco
           },
         })}
       />
-      <TextField
-        label="Role"
-        fullWidth
-        select
-        disabled={disabled}
-        error={Boolean(errors.role)}
-        helperText={errors.role?.message ?? 'Role de securite attribue au compte.'}
-        {...register('role', {
-          required: 'Le role est obligatoire.',
-        })}
-      >
-        <MenuItem value="ADMIN">ADMIN</MenuItem>
-        <MenuItem value="USER">USER</MenuItem>
-      </TextField>
+      <Controller
+        control={control}
+        name="role"
+        rules={{ required: 'Le role est obligatoire.' }}
+        render={({ field: { ref, ...field } }) => (
+          <TextField
+            {...field}
+            inputRef={ref}
+            label="Rôle"
+            fullWidth
+            select
+            disabled={disabled}
+            error={Boolean(errors.role)}
+            helperText={errors.role?.message ?? 'Rôle de sécurité attribué au compte.'}
+          >
+            <MenuItem value="ADMIN">ADMIN</MenuItem>
+            <MenuItem value="USER">USER</MenuItem>
+            <MenuItem value="MCP_REVIEWER">Validation MCP</MenuItem>
+          </TextField>
+        )}
+      />
       <Controller
         control={control}
         name="enabled"
