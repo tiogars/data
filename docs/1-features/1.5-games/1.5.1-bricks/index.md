@@ -86,7 +86,7 @@ Gestion des moteurs de recherche externes utilisables depuis la feature Bricks.
    - **Numéro** : identifiant unique (ex: `60284`, `75192`) — ce champ est obligatoire
    - **Titre** : nom de la set/collection (ex: *Le camion de chantier*)
    - **Tags** : classification (ex: `city`, `truck`, `2024`, `voiturette`)
-   - **Image** : cliquez pour uploader une photo de la brique
+   - **Image** : indiquez une URL ou chargez une photo de la brique
 3. Cliquez **Ajouter**
 
 ### Modifier une brick
@@ -135,7 +135,9 @@ Gestion des moteurs de recherche externes utilisables depuis la feature Bricks.
 - L'image doit être au format PNG, JPEG, GIF ou WebP
 - Taille maximale : 5 MB
 - Résolution recommandée : 400 × 400 px ou plus
-- Les images sont stockées en base64 pour rester transportables dans les exports
+- Une image peut être chargée en base64 ou indiquée par son URL ; cette valeur est incluse dans les exports.
+- Avec MCP, `image` est facultatif à la création et à la modification. Une modification sans `image` conserve l'image existante ; une chaîne vide la supprime. Les lectures et recherches retournent `image`.
+- Les URL d'images ne sont pas incluses dans le catalogue PDF ; chargez une image pour l'y afficher.
 
 ### Effets importants
 
@@ -297,7 +299,7 @@ Un brick peut avoir plusieurs tags (ex: `city|truck|2024`).
 
 ### Image
 
-Stockée en base64 (texte) pour permettre la portabilité dans les exports. Formats supportés :
+Stockée sous forme d'URL ou de données base64 dans les exports. Formats supportés :
 - PNG, JPEG, GIF, WebP
 - Résolution recommandée : 400×400 px ou plus
 - Taille max : 5 MB
@@ -360,9 +362,9 @@ Deux bricks ont le même numéro. Solutions :
 
 ### Les images ne s'affichent pas après import
 
-- Vérifiez que l'image est en base64 dans le fichier JSON
-- Format attendu : `data:image/png;base64,iVBORw0KGgo...`
-- CSV : l'image doit être codée en base64 dans la colonne `brickImageBase64`
+- Vérifiez que l'image est une URL accessible ou une data URL base64 dans le fichier JSON.
+- Exemple de data URL : `data:image/png;base64,iVBORw0KGgo...`
+- En CSV, placez cette valeur dans la colonne `brickImageBase64`.
 
 ### L'export PDF est vide
 

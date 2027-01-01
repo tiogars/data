@@ -126,6 +126,50 @@ class McpApiIntegrationTest {
         assertThat(invalidPage.has("error") || invalidPage.path("result").path("isError").asBoolean()).isTrue();
     }
 
+    @Test
+    void shouldExposeAndPreserveBrickImageWhenUsingMcp() throws Exception {
+        String client = client(List.of("BRICK"));
+        String token = rotate(client, false);
+        send("PUT", ADMIN + "/state", admin, Map.of("enabled", true), 204);
+        String number = UUID.randomUUID().toString();
+        String image = "https://images.brickset.com/sets/images/10311-1.jpg";
+        String replacement = "https://example.com/brick.jpg";
+
+        var tools = call(token, "tools/list", Map.of()).path("result").path("tools");
+        for (String name : List.of("create_brick", "update_brick")) {
+            var schema = StreamSupport.stream(tools.spliterator(), false)
+                .filter(item -> name.equals(item.path("name").asString())).findFirst().orElseThrow().path("inputSchema");
+            assertThat(schema.path("properties").path("image").path("type").asString()).isEqualTo("string");
+            assertThat(schema.path("required").toString()).doesNotContain("\"image\"");
+        }
+
+        var created = data(tool(token, "create_brick", Map.of("number", number, "title", "Orchid", "image", image)));
+        String id = created.path("id").asString();
+        assertThat(created.path("image").asString()).isEqualTo(image);
+        assertThat(json(send("GET", "/brick/" + id, admin, null, 200)).path("imageBase64").asString()).isEqualTo(image);
+        assertThat(data(tool(token, "get_brick", Map.of("id", id))).path("image").asString()).isEqualTo(image);
+        assertThat(data(tool(token, "search_brick", Map.of("query", number))).path("items").get(0)
+            .path("image").asString()).isEqualTo(image);
+        assertThat(data(tool(token, "update_brick", Map.of("id", id, "number", number, "title", "Updated")))
+            .path("image").asString()).isEqualTo(image);
+        assertThat(data(tool(token, "update_brick", Map.of("id", id, "number", number, "title", "Updated",
+            "image", replacement))).path("image").asString()).isEqualTo(replacement);
+        assertThat(data(tool(token, "update_brick", Map.of("id", id, "number", number, "title", "Updated",
+            "image", ""))).path("image").isNull()).isTrue();
+        assertThat(data(tool(token, "get_brick", Map.of("id", id))).path("image").isNull()).isTrue();
+
+        var withoutImage = data(tool(token, "create_brick", Map.of("number", UUID.randomUUID().toString(), "title", "No image")));
+        assertThat(withoutImage.path("image").isNull()).isTrue();
+
+        String uploaded = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA";
+        String uploadedNumber = UUID.randomUUID().toString();
+        String uploadedId = json(send("POST", "/brick", admin, Map.of("number", uploadedNumber, "title", "Upload",
+            "imageBase64", uploaded), 200)).path("id").asString();
+        assertThat(data(tool(token, "get_brick", Map.of("id", uploadedId))).path("image").asString()).isEqualTo(uploaded);
+        assertThat(data(tool(token, "update_brick", Map.of("id", uploadedId, "number", uploadedNumber, "title", "Upload")))
+            .path("image").asString()).isEqualTo(uploaded);
+    }
+
     private void verifyCrud(String token, String domain, String key, String field, String value) throws Exception {
         var created = data(tool(token, "create_" + domain, Map.of(key, value, field, "Initial")));
         String id = created.path("id").asString();

@@ -41,9 +41,9 @@ class McpRecordService {
                 case SEARCH -> products.searchGtins(args.page(), args.size(), args.text("query"));
             };
             case BRICK -> switch (operation) {
-                case CREATE -> bricks.create(args.text("number"), args.text("title"), args.tags());
+                case CREATE -> bricks.create(args.text("number"), args.text("title"), args.tags(), args.text("image"));
                 case GET -> bricks.get(args.text("id"));
-                case UPDATE -> bricks.update(args.text("id"), args.text("number"), args.text("title"), args.tags());
+                case UPDATE -> bricks.update(args.text("id"), args.text("number"), args.text("title"), args.tags(), args.text("image"));
                 case DELETE -> {
                     bricks.delete(args.text("id"));
                     yield Map.of("id", args.text("id"), "deleted", true);

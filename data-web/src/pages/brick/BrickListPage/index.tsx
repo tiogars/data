@@ -532,8 +532,8 @@ export const BrickListPage: FC = () => {
               fullWidth
             />
             <TextField
-              label="Image base64"
-              helperText="Data URL: data:image/...;base64,..."
+              label="Image"
+              helperText="URL de l'image ou Data URL : data:image/...;base64,..."
               value={brickFormValues.imageBase64}
               onChange={(event) => setBrickFormValues((prev) => ({ ...prev, imageBase64: event.target.value }))}
               multiline
