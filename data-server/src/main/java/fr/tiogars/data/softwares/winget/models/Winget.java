@@ -4,9 +4,8 @@ import java.time.Instant;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import fr.tiogars.data.sync.services.SyncUpdatedItem;
 
-public class Winget implements SyncUpdatedItem {
+public class Winget {
 
     @Schema(description = "L'identifiant unique de l'application Windows.", example = "123e4567-e89b-12d3-a456-426614174000")
     private String id;
@@ -77,7 +76,6 @@ public class Winget implements SyncUpdatedItem {
         this.tags = tags;
     }
 
-    @Override
     public Instant getUpdatedAt() {
         return updatedAt;
     }

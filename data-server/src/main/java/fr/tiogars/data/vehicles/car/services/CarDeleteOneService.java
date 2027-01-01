@@ -1,20 +1,23 @@
 package fr.tiogars.data.vehicles.car.services;
 
+import java.util.List;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import fr.tiogars.data.common.exceptions.DataNotFoundException;
-import fr.tiogars.data.sync.services.SyncDeletionEventService;
+import fr.tiogars.data.vehicles.CarsDeleted;
 import fr.tiogars.data.vehicles.car.repositories.CarRepository;
 
 @Service
 public class CarDeleteOneService {
 
     private final CarRepository carRepository;
-    private final SyncDeletionEventService syncDeletionEventService;
+    private final ApplicationEventPublisher events;
 
-    public CarDeleteOneService(CarRepository carRepository, SyncDeletionEventService syncDeletionEventService) {
+    public CarDeleteOneService(CarRepository carRepository, ApplicationEventPublisher events) {
         this.carRepository = carRepository;
-        this.syncDeletionEventService = syncDeletionEventService;
+        this.events = events;
     }
 
     public void deleteCar(String id) {
@@ -22,6 +25,6 @@ public class CarDeleteOneService {
             throw new DataNotFoundException("Voiture non trouvee pour l'id: " + id);
         }
         carRepository.deleteById(id);
-        syncDeletionEventService.recordDeletion("car", id);
+        events.publishEvent(new CarsDeleted(List.of(id)));
     }
 }

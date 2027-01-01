@@ -1,20 +1,23 @@
 package fr.tiogars.data.products.gtin.services;
 
+import java.util.List;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import fr.tiogars.data.common.exceptions.DataNotFoundException;
+import fr.tiogars.data.products.GtinsDeleted;
 import fr.tiogars.data.products.gtin.repositories.GtinRepository;
-import fr.tiogars.data.sync.services.SyncDeletionEventService;
 
 @Service
 public class GtinDeleteOneService {
 
     private final GtinRepository gtinRepository;
-    private final SyncDeletionEventService syncDeletionEventService;
+    private final ApplicationEventPublisher events;
 
-    public GtinDeleteOneService(GtinRepository gtinRepository, SyncDeletionEventService syncDeletionEventService) {
+    public GtinDeleteOneService(GtinRepository gtinRepository, ApplicationEventPublisher events) {
         this.gtinRepository = gtinRepository;
-        this.syncDeletionEventService = syncDeletionEventService;
+        this.events = events;
     }
 
     public void deleteGtin(String id) {
@@ -22,6 +25,6 @@ public class GtinDeleteOneService {
             throw new DataNotFoundException("GTIN non trouve pour l'id: " + id);
         }
         gtinRepository.deleteById(id);
-        syncDeletionEventService.recordDeletion("gtin", id);
+        events.publishEvent(new GtinsDeleted(List.of(id)));
     }
 }

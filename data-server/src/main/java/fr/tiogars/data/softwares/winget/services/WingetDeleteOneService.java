@@ -1,20 +1,21 @@
 package fr.tiogars.data.softwares.winget.services;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import fr.tiogars.data.common.exceptions.DataNotFoundException;
+import fr.tiogars.data.softwares.WingetAppDeleted;
 import fr.tiogars.data.softwares.winget.repositories.WingetRepository;
-import fr.tiogars.data.sync.services.SyncDeletionEventService;
 
 @Service
 public class WingetDeleteOneService {
 
     private final WingetRepository wingetRepository;
-    private final SyncDeletionEventService syncDeletionEventService;
+    private final ApplicationEventPublisher events;
 
-    public WingetDeleteOneService(WingetRepository wingetRepository, SyncDeletionEventService syncDeletionEventService) {
+    public WingetDeleteOneService(WingetRepository wingetRepository, ApplicationEventPublisher events) {
         this.wingetRepository = wingetRepository;
-        this.syncDeletionEventService = syncDeletionEventService;
+        this.events = events;
     }
 
     public void deleteWinget(String id) {
@@ -23,6 +24,6 @@ public class WingetDeleteOneService {
         }
 
         wingetRepository.deleteById(id);
-        syncDeletionEventService.recordDeletion("winget", id);
+        events.publishEvent(new WingetAppDeleted(id));
     }
 }

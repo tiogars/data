@@ -1,6 +1,7 @@
 package fr.tiogars.data.cave.couleur.services;
 
 import org.springframework.stereotype.Service;
+
 import fr.tiogars.data.cave.couleur.repositories.CouleurRepository;
 
 @Service

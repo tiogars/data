@@ -3,9 +3,8 @@ package fr.tiogars.data.vehicles.car.models;
 import java.time.Instant;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import fr.tiogars.data.sync.services.SyncUpdatedItem;
 
-public class Car implements SyncUpdatedItem {
+public class Car {
 
     @Schema(description = "L'identifiant unique de la voiture.", example = "123e4567-e89b-12d3-a456-426614174000")
     private String id;
@@ -54,7 +53,6 @@ public class Car implements SyncUpdatedItem {
         this.vehicleRegistrationPlate = vehicleRegistrationPlate;
     }
 
-    @Override
     public Instant getUpdatedAt() {
         return updatedAt;
     }

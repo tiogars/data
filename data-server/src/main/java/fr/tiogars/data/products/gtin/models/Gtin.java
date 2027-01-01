@@ -3,9 +3,8 @@ package fr.tiogars.data.products.gtin.models;
 import java.time.Instant;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import fr.tiogars.data.sync.services.SyncUpdatedItem;
 
-public class Gtin implements SyncUpdatedItem {
+public class Gtin {
 
     @Schema(description = "L'identifiant unique du GTIN.", example = "123e4567-e89b-12d3-a456-426614174000")
     private String id;
@@ -43,7 +42,6 @@ public class Gtin implements SyncUpdatedItem {
         this.description = description;
     }
 
-    @Override
     public Instant getUpdatedAt() {
         return updatedAt;
     }

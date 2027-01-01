@@ -1,4 +1,4 @@
-package fr.tiogars.data.docs.section.menu;
+package fr.tiogars.data.settings.sectiondocs.menu;
 
 import java.util.List;
 

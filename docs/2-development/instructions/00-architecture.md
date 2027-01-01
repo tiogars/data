@@ -113,6 +113,60 @@ Database (PostgreSQL)
 
 **Validation:** Performed in Service layer, not in controllers or entities.
 
+### Frontières de modules du serveur
+
+Spring Modulith cartographie les sous-packages directs de `fr.tiogars.data` :
+`cave`, `common`, `dev`, `docs`, `games`, `locations`, `products`, `settings`,
+`softwares`, `sync`, `system` et `vehicles`. `common` est un module technique ;
+GTIN et Car restent dans leurs modules parents, respectivement `products` et
+`vehicles`. Le découpage par couches reste inchangé au sein de chaque module.
+
+Le test `DataModuleArchitectureTest` s'exécute dans la CI serveur et produit un
+diagramme PlantUML global et un par module dans `data-server/target/spring-modulith-docs/`.
+Pour lancer seulement ce test, depuis `data-server` :
+
+```powershell
+.\mvnw.cmd "-Dtest=DataModuleArchitectureTest" -Djacoco.skip=true clean test
+```
+
+Le test n'a besoin ni d'un contexte Spring ni de PostgreSQL. Modulith n'est pas
+embarqué dans l'application. Les diagrammes sont des sorties de build, non versionnées.
+
+La CI utilise `ApplicationModules.verify()` sans liste d'exceptions : tout cycle
+ou accès à un type interne fait échouer le test. Les types à la racine de chaque
+module constituent son API par défaut. La stratégie de test
+`DataModuleDetectionStrategy` déclare en plus les interfaces nommées des contrats
+partagés existants : CSV, exceptions, réponses de liste et validation de `common`,
+ainsi que les contributeurs de menu de `settings`. Le test vérifie précisément
+les types exposés par ces interfaces ; ajouter un type partagé demande une
+modification explicite de ce contrat. Les repositories, entités JPA et services
+internes ne sont pas exposés.
+
+Les entrées de menu des sections sont déclarées dans `settings`, sans importer
+de types de `docs`. Le module `docs` ne dépend ainsi pas de `settings` pour
+enregistrer ces entrées. Pour les paramètres documentaires, `settings` appelle
+l'API Java `SectionDocsSettingsOperations`. Le module `docs` garde ses entités,
+ses repositories et ses instantanés internes. La synchronisation des fichiers
+reste synchrone, après l'écriture des paramètres et dans la transaction existante.
+
+#### Synchronisation intermodules : GTIN, logiciels et véhicules
+
+Pour GTIN, `sync` lit les changements via `GtinSyncQueries`, l'API de `products`
+qui encapsule le repository et renvoie une projection sans entité JPA. Les
+suppressions unitaires et groupées publient `GtinsDeleted` après la suppression.
+Un écouteur Spring synchrone dans `sync` alimente le journal existant avant
+le retour de l'opération, sans modifier les limites transactionnelles.
+
+Android et Winget suivent le même modèle via `SoftwareSyncQueries`,
+`AndroidAppsDeleted` et `WingetAppDeleted`. `softwares` ne dépend plus de `sync`.
+Les véhicules et les relevés suivent également ce modèle via
+`VehicleSyncQueries`, `CarsDeleted` et `CarMileageDeleted`. Les relevés
+conservent l'identifiant et le nom du véhicule dans les réponses de synchronisation.
+Ces changements éliminent les cycles avec `sync`, sans modifier les imports.
+Le traitement reste synchrone : avec la fenêtre
+`(depuis, fin]`, un enregistrement tardif pourrait faire avancer le curseur
+d'un client au-delà d'une suppression encore invisible.
+
 ### Frontend Layering
 ```
 Pages

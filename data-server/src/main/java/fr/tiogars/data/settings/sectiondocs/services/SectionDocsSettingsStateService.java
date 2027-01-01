@@ -9,10 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import fr.tiogars.data.common.exceptions.DataNotFoundException;
-import fr.tiogars.data.docs.section.services.SectionDocsFilesystemSyncService;
-import fr.tiogars.data.docs.section.entities.SectionEntity;
-import fr.tiogars.data.docs.section.repositories.SectionRepository;
-import fr.tiogars.data.settings.sectiondocs.entities.SectionDocsSettingEntity;
+import fr.tiogars.data.docs.SectionDocsSettingsOperations;
 import fr.tiogars.data.settings.sectiondocs.models.SectionDocsSetting;
 import fr.tiogars.data.settings.sectiondocs.models.SectionDocsSettingsState;
 import fr.tiogars.data.settings.sectiondocs.repositories.SectionDocsSettingRepository;
@@ -21,17 +18,14 @@ import fr.tiogars.data.settings.sectiondocs.repositories.SectionDocsSettingRepos
 public class SectionDocsSettingsStateService {
 
     private final SectionDocsSettingRepository sectionDocsSettingRepository;
-    private final SectionRepository sectionRepository;
-    private final SectionDocsFilesystemSyncService sectionDocsFilesystemSyncService;
+    private final SectionDocsSettingsOperations sectionDocsSettingsOperations;
 
     public SectionDocsSettingsStateService(
         SectionDocsSettingRepository sectionDocsSettingRepository,
-        SectionRepository sectionRepository,
-        SectionDocsFilesystemSyncService sectionDocsFilesystemSyncService
+        SectionDocsSettingsOperations sectionDocsSettingsOperations
     ) {
         this.sectionDocsSettingRepository = sectionDocsSettingRepository;
-        this.sectionRepository = sectionRepository;
-        this.sectionDocsFilesystemSyncService = sectionDocsFilesystemSyncService;
+        this.sectionDocsSettingsOperations = sectionDocsSettingsOperations;
     }
 
     public SectionDocsSettingsState getState() {
@@ -47,19 +41,16 @@ public class SectionDocsSettingsStateService {
         List<SectionDocsSetting> items = state != null && state.getItems() != null
             ? new ArrayList<>(state.getItems())
             : List.of();
-        var previousSnapshots = sectionDocsFilesystemSyncService.captureConfiguredRootSnapshots();
-
-        validateItems(items);
-
-        sectionDocsSettingRepository.deleteAllInBatch();
-
-        List<SectionDocsSettingEntity> entities = items.stream()
-            .map(SectionDocsSettingsModelMapper::toEntity)
-            .toList();
-
-        sectionDocsSettingRepository.saveAll(entities);
-        sectionDocsFilesystemSyncService.syncAfterSettingsUpdated(previousSnapshots);
+        sectionDocsSettingsOperations.synchronizeSettingsUpdate(() -> replaceItems(items));
         return getState();
+    }
+
+    private void replaceItems(List<SectionDocsSetting> items) {
+        validateItems(items);
+        sectionDocsSettingRepository.deleteAllInBatch();
+        sectionDocsSettingRepository.saveAll(items.stream()
+            .map(SectionDocsSettingsModelMapper::toEntity)
+            .toList());
     }
 
     private void validateItems(List<SectionDocsSetting> items) {
@@ -73,13 +64,11 @@ public class SectionDocsSettingsStateService {
                 throw new IllegalArgumentException("Une seule configuration est autorisée par section racine.");
             }
 
-            SectionEntity section = sectionRepository.findById(sectionId)
-                .orElseThrow(() -> new DataNotFoundException("Section introuvable pour l'id: " + sectionId));
-
-            if (section.getParent() != null) {
-                throw new IllegalArgumentException("Seules les sections racines peuvent être configurées.");
+            switch (sectionDocsSettingsOperations.getSectionStatus(sectionId)) {
+                case NOT_FOUND -> throw new DataNotFoundException("Section introuvable pour l'id: " + sectionId);
+                case CHILD -> throw new IllegalArgumentException("Seules les sections racines peuvent être configurées.");
+                case ROOT -> { }
             }
-
             item.setSectionId(sectionId);
             item.setStoragePath(storagePath);
         }

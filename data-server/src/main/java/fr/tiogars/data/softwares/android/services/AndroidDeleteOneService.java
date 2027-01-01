@@ -1,20 +1,23 @@
 package fr.tiogars.data.softwares.android.services;
 
+import java.util.List;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import fr.tiogars.data.common.exceptions.DataNotFoundException;
+import fr.tiogars.data.softwares.AndroidAppsDeleted;
 import fr.tiogars.data.softwares.android.repositories.AndroidRepository;
-import fr.tiogars.data.sync.services.SyncDeletionEventService;
 
 @Service
 public class AndroidDeleteOneService {
 
     private final AndroidRepository androidRepository;
-    private final SyncDeletionEventService syncDeletionEventService;
+    private final ApplicationEventPublisher events;
 
-    public AndroidDeleteOneService(AndroidRepository androidRepository, SyncDeletionEventService syncDeletionEventService) {
+    public AndroidDeleteOneService(AndroidRepository androidRepository, ApplicationEventPublisher events) {
         this.androidRepository = androidRepository;
-        this.syncDeletionEventService = syncDeletionEventService;
+        this.events = events;
     }
 
     public void deleteAndroid(String id) {
@@ -22,6 +25,6 @@ public class AndroidDeleteOneService {
             throw new DataNotFoundException("Application Android introuvable.");
         }
         androidRepository.deleteById(id);
-        syncDeletionEventService.recordDeletion("android", id);
+        events.publishEvent(new AndroidAppsDeleted(List.of(id)));
     }
 }

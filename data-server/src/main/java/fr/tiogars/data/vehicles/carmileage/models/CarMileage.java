@@ -4,10 +4,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 
-import fr.tiogars.data.sync.services.SyncUpdatedItem;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-public class CarMileage implements SyncUpdatedItem {
+public class CarMileage {
 
     @Schema(description = "L'identifiant unique du releve.", example = "123e4567-e89b-12d3-a456-426614174000")
     private String id;
@@ -100,7 +99,6 @@ public class CarMileage implements SyncUpdatedItem {
         this.fullTank = fullTank;
     }
 
-    @Override
     public Instant getUpdatedAt() {
         return updatedAt;
     }
