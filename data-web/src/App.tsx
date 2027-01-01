@@ -71,7 +71,6 @@ import { UserAccountCreatePage } from "./pages/userAccount/UserAccountCreatePage
 import { UserAccountDetailPage } from "./pages/userAccount/UserAccountDetailPage";
 import { UserAccountEditPage } from "./pages/userAccount/UserAccountEditPage";
 import { McpAdminPage } from "./pages/mcp/McpAdminPage";
-import { McpReviewPage } from "./pages/mcp/McpReviewPage";
 import { CarDashboardPage } from "./pages/car/CarDashboardPage";
 import { CarListPage } from "./pages/car/CarListPage";
 import { CarCreatePage } from "./pages/car/CarCreatePage";
@@ -213,7 +212,6 @@ const App = () => {
                                             <Route path="/auth/logout-callback" element={<OidcSignoutCallbackPage />} />
                                             <Route path="/auth/account" element={<OidcUserAccountPage />} />
                                             <Route path="/mcp-admin" element={<McpAdminPage />} />
-                                            <Route path="/mcp-review" element={<McpReviewPage />} />
                                             <Route path="/url-manager" element={<UrlManagerPage />} />
                                             <Route path="/url-cards" element={<UrlCardsConfigPage />} />
                                             <Route path="/gtin" element={<Navigate to="/gtin/list" replace />} />

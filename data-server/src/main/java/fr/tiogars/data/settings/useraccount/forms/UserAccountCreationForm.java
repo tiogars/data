@@ -10,7 +10,7 @@ public class UserAccountCreationForm {
     @Schema(description = "Le mot de passe en clair saisi pour le compte.", example = "admin123")
     private String password;
 
-    @Schema(description = "Le role de l'utilisateur (ADMIN, USER ou MCP_REVIEWER).", example = "ADMIN")
+    @Schema(description = "Le role de l'utilisateur (ADMIN ou USER).", example = "ADMIN")
     private String role;
 
     @Schema(description = "Indique si le compte est actif.", example = "true")

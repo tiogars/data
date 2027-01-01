@@ -8,8 +8,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -27,7 +25,6 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 
 final class McpStorage {
     private McpStorage() {
@@ -50,9 +47,9 @@ final class McpStorage {
         String name;
         boolean enabled;
         @ElementCollection(fetch = FetchType.EAGER)
-        @CollectionTable(name = "mcp_client_tool", joinColumns = @JoinColumn(name = "client_id"))
+        @CollectionTable(name = "mcp_client_domain", joinColumns = @JoinColumn(name = "client_id"))
         @Enumerated(EnumType.STRING)
-        @Column(name = "tool", nullable = false)
+        @Column(name = "domain", nullable = false)
         Set<McpTool> tools = new HashSet<>();
     }
 
@@ -77,34 +74,6 @@ final class McpStorage {
         }
     }
 
-    @Entity(name = "McpProposal")
-    @Table(name = "mcp_proposal",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"clientId", "requestKey"}),
-        indexes = @Index(columnList = "status,createdAt"))
-    static class Proposal {
-        @Id
-        UUID id;
-        @Column(nullable = false)
-        UUID clientId;
-        @Column(nullable = false, length = 100)
-        String requestKey;
-        @Enumerated(EnumType.STRING)
-        @Column(nullable = false)
-        McpTool tool;
-        @Column(nullable = false, columnDefinition = "text")
-        String payload;
-        @Enumerated(EnumType.STRING)
-        @Column(nullable = false)
-        McpProposalService.Status status;
-        @Column(nullable = false)
-        Instant createdAt;
-        Instant decidedAt;
-        @Column(length = 512)
-        String decidedBy;
-        @Column(length = 1000)
-        String reason;
-        String recordId;
-    }
 }
 
 interface McpPolicies extends JpaRepository<McpStorage.Policy, Integer> {
@@ -130,14 +99,4 @@ interface McpTokens extends JpaRepository<McpStorage.Token, UUID> {
     List<McpStorage.Token> findByClientIdAndRevokedAtIsNullAndExpiresAtAfter(UUID clientId, Instant now);
 
     Optional<McpStorage.Token> findByIdAndClientId(UUID id, UUID clientId);
-}
-
-interface McpProposals extends JpaRepository<McpStorage.Proposal, UUID> {
-    Optional<McpStorage.Proposal> findByClientIdAndRequestKey(UUID clientId, String requestKey);
-
-    Page<McpStorage.Proposal> findByStatus(McpProposalService.Status status, Pageable pageable);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from McpProposal p where p.id = :id")
-    Optional<McpStorage.Proposal> lockById(@Param("id") UUID id);
 }

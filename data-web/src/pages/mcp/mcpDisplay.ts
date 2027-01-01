@@ -3,9 +3,9 @@ import type { ClientForm } from '../../services/mcpApi';
 export type McpTool = NonNullable<ClientForm['tools']>[number];
 
 export const mcpTools: { value: McpTool; label: string }[] = [
-  { value: 'PROPOSE_GTIN', label: 'Proposer un GTIN' },
-  { value: 'PROPOSE_BRICK', label: 'Proposer une brique' },
-  { value: 'PROPOSE_BRAND', label: 'Proposer une marque' },
+  { value: 'GTIN', label: 'GTIN' },
+  { value: 'BRICK', label: 'Briques' },
+  { value: 'BRAND', label: 'Marques' },
 ];
 
 export function formatMcpDate(value: string | undefined) {

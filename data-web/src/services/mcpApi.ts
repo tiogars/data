@@ -1,5 +1,5 @@
 import { emptySplitApi as api } from "./emptyApi";
-export const addTagTypes = ["mcp-admin", "mcp-review"] as const;
+export const addTagTypes = ["mcp-admin"] as const;
 const injectedRtkApi = api
     .enhanceEndpoints({
         addTagTypes,
@@ -28,27 +28,6 @@ const injectedRtkApi = api
                 }),
                 invalidatesTags: ["mcp-admin"],
             }),
-            rejectMcpProposal: build.mutation<
-                RejectMcpProposalApiResponse,
-                RejectMcpProposalApiArg
-            >({
-                query: (queryArg) => ({
-                    url: `/mcp-review/${queryArg.id}/reject`,
-                    method: "POST",
-                    body: queryArg.rejectForm,
-                }),
-                invalidatesTags: ["mcp-review"],
-            }),
-            approveMcpProposal: build.mutation<
-                ApproveMcpProposalApiResponse,
-                ApproveMcpProposalApiArg
-            >({
-                query: (queryArg) => ({
-                    url: `/mcp-review/${queryArg.id}/approve`,
-                    method: "POST",
-                }),
-                invalidatesTags: ["mcp-review"],
-            }),
             createMcpClient: build.mutation<
                 CreateMcpClientApiResponse,
                 CreateMcpClientApiArg
@@ -70,27 +49,6 @@ const injectedRtkApi = api
                     body: queryArg.rotateForm,
                 }),
                 invalidatesTags: ["mcp-admin"],
-            }),
-            listMcpProposals: build.query<
-                ListMcpProposalsApiResponse,
-                ListMcpProposalsApiArg
-            >({
-                query: (queryArg) => ({
-                    url: `/mcp-review`,
-                    params: {
-                        status: queryArg.status,
-                        page: queryArg.page,
-                        size: queryArg.size,
-                    },
-                }),
-                providesTags: ["mcp-review"],
-            }),
-            getMcpProposal: build.query<
-                GetMcpProposalApiResponse,
-                GetMcpProposalApiArg
-            >({
-                query: (queryArg) => ({ url: `/mcp-review/${queryArg.id}` }),
-                providesTags: ["mcp-review"],
             }),
             getMcpState: build.query<GetMcpStateApiResponse, GetMcpStateApiArg>(
                 {
@@ -121,15 +79,6 @@ export type UpdateMcpClientApiArg = {
     clientId: string;
     clientForm: ClientForm;
 };
-export type RejectMcpProposalApiResponse = /** status 200 OK */ ProposalView;
-export type RejectMcpProposalApiArg = {
-    id: string;
-    rejectForm: RejectForm;
-};
-export type ApproveMcpProposalApiResponse = /** status 200 OK */ ProposalView;
-export type ApproveMcpProposalApiArg = {
-    id: string;
-};
 export type CreateMcpClientApiResponse = /** status 200 OK */ ClientView;
 export type CreateMcpClientApiArg = {
     clientForm: ClientForm;
@@ -138,16 +87,6 @@ export type RotateMcpTokenApiResponse = /** status 200 OK */ IssuedToken;
 export type RotateMcpTokenApiArg = {
     clientId: string;
     rotateForm: RotateForm;
-};
-export type ListMcpProposalsApiResponse = /** status 200 OK */ ProposalPage;
-export type ListMcpProposalsApiArg = {
-    status?: "PENDING" | "APPROVED" | "REJECTED";
-    page?: number;
-    size?: number;
-};
-export type GetMcpProposalApiResponse = /** status 200 OK */ ProposalView;
-export type GetMcpProposalApiArg = {
-    id: string;
 };
 export type GetMcpStateApiResponse = /** status 200 OK */ State;
 export type GetMcpStateApiArg = void;
@@ -168,7 +107,7 @@ export type ClientView = {
     id?: string;
     name?: string;
     enabled?: boolean;
-    tools?: ("PROPOSE_GTIN" | "PROPOSE_BRICK" | "PROPOSE_BRAND")[];
+    tools?: ("GTIN" | "BRICK" | "BRAND")[];
     tokens?: TokenView[];
 };
 export type ClientForm = {
@@ -176,31 +115,8 @@ export type ClientForm = {
     name: string;
     /** Autoriser les jetons de ce client. */
     enabled: boolean;
-    /** Liste des outils autorises ; vide par defaut. */
-    tools: ("PROPOSE_GTIN" | "PROPOSE_BRICK" | "PROPOSE_BRAND")[];
-};
-export type Payload = {
-    code?: string;
-    number?: string;
-    title?: string;
-    name?: string;
-    description?: string;
-    tags?: string[];
-};
-export type ProposalView = {
-    id?: string;
-    clientId?: string;
-    tool?: "PROPOSE_GTIN" | "PROPOSE_BRICK" | "PROPOSE_BRAND";
-    payload?: Payload;
-    status?: "PENDING" | "APPROVED" | "REJECTED";
-    createdAt?: string;
-    decidedAt?: string;
-    decidedBy?: string;
-    reason?: string;
-    recordId?: string;
-};
-export type RejectForm = {
-    reason?: string;
+    /** Domaines autorises pour le CRUD et la recherche ; vide par defaut. */
+    tools: ("GTIN" | "BRICK" | "BRAND")[];
 };
 export type IssuedToken = {
     value?: string;
@@ -209,11 +125,6 @@ export type IssuedToken = {
 export type RotateForm = {
     keepPrevious?: boolean;
 };
-export type ProposalPage = {
-    items?: ProposalView[];
-    total?: number;
-    totalPages?: number;
-};
 export type State = {
     enabled?: boolean;
     clients?: ClientView[];
@@ -221,12 +132,8 @@ export type State = {
 export const {
     useSetMcpStateMutation,
     useUpdateMcpClientMutation,
-    useRejectMcpProposalMutation,
-    useApproveMcpProposalMutation,
     useCreateMcpClientMutation,
     useRotateMcpTokenMutation,
-    useListMcpProposalsQuery,
-    useGetMcpProposalQuery,
     useGetMcpStateQuery,
     useRevokeMcpTokenMutation,
 } = injectedRtkApi;

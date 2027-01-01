@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { Link as RouterLink, Navigate } from 'react-router-dom';
 import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useOidcAuth } from '../../auth/OidcAuthProvider';
-import { getLocalSession } from '../../services/localAuth';
 
 interface LocalLoginFormValues {
   username: string;
@@ -20,7 +19,7 @@ export const LocalLoginPage = () => {
   } = useForm<LocalLoginFormValues>({ defaultValues: { username: '', password: '' } });
 
   if (isAuthenticated) {
-    return <Navigate to={getLocalSession()?.role === 'MCP_REVIEWER' ? '/mcp-review' : '/'} replace />;
+    return <Navigate to="/" replace />;
   }
 
   const onSubmit = async (values: LocalLoginFormValues) => {

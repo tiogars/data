@@ -8,7 +8,7 @@ import { Controller, useFormContext } from 'react-hook-form';
 export type UserAccountFormValues = {
   username: string;
   password: string;
-  role: 'ADMIN' | 'USER' | 'MCP_REVIEWER';
+  role: 'ADMIN' | 'USER';
   enabled: boolean;
 };
 
@@ -70,7 +70,6 @@ const UserAccountForm = ({ disabled = false, passwordRequired = true }: UserAcco
           >
             <MenuItem value="ADMIN">ADMIN</MenuItem>
             <MenuItem value="USER">USER</MenuItem>
-            <MenuItem value="MCP_REVIEWER">Validation MCP</MenuItem>
           </TextField>
         )}
       />

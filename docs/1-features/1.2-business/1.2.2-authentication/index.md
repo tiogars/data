@@ -10,7 +10,7 @@ Le choix se fait depuis la page **Configuration URL d'authentification** (`/auth
 ## Objectif et périmètre
 
 - permettre de se passer d'un fournisseur d'identité externe
-- utiliser les comptes déjà gérés dans l'application et leurs rôles `ADMIN`, `USER` ou `MCP_REVIEWER`
+- utiliser les comptes déjà gérés dans l'application et leurs rôles `ADMIN` ou `USER`
 - conserver le mode OIDC pour les utilisateurs qui disposent d'un fournisseur d'identité
 
 Hors périmètre actuel :
@@ -18,7 +18,7 @@ Hors périmètre actuel :
 - l'application mobile Flutter continue d'utiliser OIDC
 - pas de renouvellement de jeton : il faut se reconnecter à l'expiration
 
-Les écritures de gestion des comptes et le paramétrage MCP exigent un compte `ADMIN`. Le rôle `MCP_REVIEWER` permet de traiter les [propositions MCP](../1.2.3-mcp/index.md) et ne donne pas accès aux API métier. N'ajoutez pas ce rôle à `DATA_GATEWAY_AUTH_LOCAL_ALLOWED_ROLES`.
+Les écritures de gestion des comptes et le [paramétrage MCP](../1.2.3-mcp/index.md) exigent un compte `ADMIN`. Les agents utilisent leurs propres jetons Bearer, limités aux domaines autorisés dans le paramétrage.
 
 ## Parcours utilisateur
 

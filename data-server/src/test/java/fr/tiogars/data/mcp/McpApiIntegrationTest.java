@@ -11,7 +11,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.StreamSupport;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +29,6 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class McpApiIntegrationTest {
     private static final JsonMapper JSON = new JsonMapper();
-    private static final String REVIEW = "/mcp-review";
     private static final String ADMIN = "/mcp-admin";
     private static final String CLIENTS = ADMIN + "/clients";
     private final HttpClient http = HttpClient.newHttpClient();
@@ -41,26 +39,24 @@ class McpApiIntegrationTest {
     @Autowired JdbcTemplate jdbc;
 
     private String admin;
-    private String reviewer;
 
     @BeforeEach
     void setUp() throws Exception {
         admin = user("ADMIN");
-        reviewer = user("MCP_REVIEWER");
         send("PUT", ADMIN + "/state", admin, Map.of("enabled", false), 204);
     }
 
     @Test
     void shouldIsolateRolesAndLimitTheToolCatalogWhenClientHasOnlyBrandPermission() throws Exception {
-        String client = client(List.of("PROPOSE_BRAND"));
+        String client = client(List.of("BRAND"));
         String token = rotate(client, false);
         send("POST", "/mcp", token, rpc("tools/list", Map.of()), 401);
         send("PUT", ADMIN + "/state", admin, Map.of("enabled", true), 204);
         send("POST", "/mcp", null, rpc("tools/list", Map.of()), 401);
         send("POST", "/mcp", admin, rpc("tools/list", Map.of()), 401);
-        send("GET", REVIEW, token, null, 401);
-        send("GET", ADMIN, reviewer, null, 403);
-        send("GET", REVIEW, admin, null, 403);
+        send("GET", ADMIN, token, null, 401);
+        send("GET", ADMIN, user("USER"), null, 403);
+        send("GET", "/mcp-review", admin, null, 404);
         send("GET", "/brand/list", token, null, 403);
         send("POST", "/user-account", user("USER"), Map.of(), 403);
         HttpRequest crossOrigin = request("POST", "/mcp", token, rpc("tools/list", Map.of()))
@@ -72,13 +68,18 @@ class McpApiIntegrationTest {
         assertThat(initialization.path("result").path("serverInfo").path("name").asString()).isEqualTo("data-mcp");
         var result = call(token, "tools/list", Map.of()).path("result").path("tools");
         assertThat(StreamSupport.stream(result.spliterator(), false).map(tool -> tool.path("name").asString()))
-            .containsExactly("propose_brand");
-        assertThat(propose(token, "propose_gtin", Map.of("code", "123", "requestKey", "denied"))
+            .containsExactlyInAnyOrder("create_brand", "get_brand", "update_brand", "delete_brand", "search_brand");
+        assertThat(tool(token, "delete_gtin", Map.of("id", "denied"))
             .path("isError").asBoolean()).isTrue();
         send("POST", "/mcp", token, rpc("tools/list", Map.of("padding", "x".repeat(17_000))), 413);
 
         send("PUT", CLIENTS + "/" + client, admin, Map.of(
-            "name", "Disabled " + UUID.randomUUID(), "enabled", false, "tools", List.of("PROPOSE_BRAND")), 200);
+            "name", "Restricted " + UUID.randomUUID(), "enabled", true, "tools", List.of()), 200);
+        assertThat(call(token, "tools/list", Map.of()).path("result").path("tools").size()).isZero();
+        assertThat(tool(token, "create_brand", Map.of("name", "denied")).path("isError").asBoolean()).isTrue();
+
+        send("PUT", CLIENTS + "/" + client, admin, Map.of(
+            "name", "Disabled " + UUID.randomUUID(), "enabled", false, "tools", List.of("BRAND")), 200);
         send("POST", "/mcp", token, rpc("tools/list", Map.of()), 401);
     }
 
@@ -112,55 +113,31 @@ class McpApiIntegrationTest {
     }
 
     @Test
-    void shouldCreateOnlyOnApprovalAndRejectConcurrentOrInvalidDecisions() throws Exception {
-        String client = client(List.of("PROPOSE_BRAND", "PROPOSE_BRICK", "PROPOSE_GTIN"));
+    void shouldApplyDirectCrudAndSearchWhenAllThreeDomainsAreGranted() throws Exception {
+        String client = client(List.of("BRAND", "BRICK", "GTIN"));
         String token = rotate(client, false);
         send("PUT", ADMIN + "/state", admin, Map.of("enabled", true), 204);
         String suffix = UUID.randomUUID().toString();
-        Map<String, Object> brand = Map.of("name", suffix, "requestKey", "brand");
-        String proposedBrand = id(propose(token, "propose_brand", brand));
-        assertThat(id(propose(token, "propose_brand", brand))).isEqualTo(proposedBrand);
-        assertThat(propose(token, "propose_brand", Map.of("name", "different", "requestKey", "brand"))
-            .path("isError").asBoolean()).isTrue();
-        String proposedBrick = id(propose(token, "propose_brick", Map.of(
-            "number", suffix, "title", "Test", "tags", List.of("Test"), "requestKey", "brick")));
-        String proposedGtin = id(propose(token, "propose_gtin", Map.of("code", suffix, "requestKey", "gtin")));
-        assertThat(count("brand", "name", suffix)).isZero();
-        assertThat(count("brick", "number", suffix)).isZero();
-        assertThat(count("gtin", "code", suffix)).isZero();
-        assertThat(json(send("GET", REVIEW + "?status=PENDING&page=0&size=100", reviewer, null, 200))
-            .path("total").asInt()).isGreaterThanOrEqualTo(3);
-
-        var approval = request("POST", REVIEW + "/" + proposedBrand + "/approve", reviewer, null).build();
-        var first = http.sendAsync(approval, HttpResponse.BodyHandlers.ofString());
-        var second = http.sendAsync(approval, HttpResponse.BodyHandlers.ofString());
-        CompletableFuture.allOf(first, second).join();
-        assertThat(List.of(first.join().statusCode(), second.join().statusCode())).containsExactlyInAnyOrder(200, 409);
-        approve(proposedBrick);
-        approve(proposedGtin);
-        assertThat(count("brand", "name", suffix)).isEqualTo(1);
-        assertThat(count("brick", "number", suffix)).isEqualTo(1);
-        assertThat(count("gtin", "code", suffix)).isEqualTo(1);
-
-        String duplicate = id(propose(token, "propose_brand", Map.of("name", suffix, "requestKey", "duplicate")));
-        send("POST", REVIEW + "/" + duplicate + "/approve", reviewer, null, 400);
-        assertThat(json(send("GET", REVIEW + "/" + duplicate, reviewer, null, 200)).path("status").asString())
-            .isEqualTo("PENDING");
-        send("PUT", ADMIN + "/state", admin, Map.of("enabled", false), 204);
-        var rejected = json(send("POST", REVIEW + "/" + duplicate + "/reject", reviewer,
-            Map.of("reason", "Doublon confirme."), 200));
-        assertThat(rejected.path("status").asString()).isEqualTo("REJECTED");
-        assertThat(rejected.path("reason").asString()).isEqualTo("Doublon confirme.");
+        verifyCrud(token, "brand", "name", "description", suffix);
+        verifyCrud(token, "brick", "number", "title", suffix);
+        verifyCrud(token, "gtin", "code", "description", suffix);
+        var invalidPage = call(token, "tools/call",
+            Map.of("name", "search_brand", "arguments", Map.of("size", 51)));
+        assertThat(invalidPage.has("error") || invalidPage.path("result").path("isError").asBoolean()).isTrue();
     }
 
-    private void approve(String proposalId) throws Exception {
-        var result = json(send("POST", REVIEW + "/" + proposalId + "/approve", reviewer, null, 200));
-        assertThat(result.path("status").asString()).isEqualTo("APPROVED");
-        assertThat(result.path("recordId").asString()).isNotBlank();
-    }
-
-    private int count(String table, String column, String value) {
-        return jdbc.queryForObject("select count(*) from " + table + " where " + column + " = ?", Integer.class, value);
+    private void verifyCrud(String token, String domain, String key, String field, String value) throws Exception {
+        var created = data(tool(token, "create_" + domain, Map.of(key, value, field, "Initial")));
+        String id = created.path("id").asString();
+        assertThat(id).isNotBlank();
+        var read = data(tool(token, "get_" + domain, Map.of("id", id)));
+        assertThat(read.path(field).asString()).isEqualTo("Initial");
+        var updated = data(tool(token, "update_" + domain, Map.of("id", id, key, value, field, "Modifie")));
+        assertThat(updated.path(field).asString()).isEqualTo("Modifie");
+        var found = data(tool(token, "search_" + domain, Map.of("query", value, "size", 1)));
+        assertThat(found.path("items").get(0).path("id").asString()).isEqualTo(id);
+        assertThat(data(tool(token, "delete_" + domain, Map.of("id", id))).path("deleted").asBoolean()).isTrue();
+        assertThat(tool(token, "get_" + domain, Map.of("id", id)).path("isError").asBoolean()).isTrue();
     }
 
     private String user(String role) {
@@ -183,13 +160,12 @@ class McpApiIntegrationTest {
         return json(response).path("value").asString();
     }
 
-    private static String id(JsonNode result) {
-        var receipt = result.path("structuredContent");
-        assertThat(receipt.path("status").asString()).isEqualTo("PENDING");
-        return receipt.path("id").asString();
+    private static JsonNode data(JsonNode result) {
+        assertThat(result.path("isError").asBoolean()).as("%s", result).isFalse();
+        return result.path("structuredContent").path("result");
     }
 
-    private JsonNode propose(String token, String name, Map<String, Object> arguments) throws Exception {
+    private JsonNode tool(String token, String name, Map<String, Object> arguments) throws Exception {
         return call(token, "tools/call", Map.of("name", name, "arguments", arguments)).path("result");
     }
 

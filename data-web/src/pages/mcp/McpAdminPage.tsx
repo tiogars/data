@@ -120,7 +120,7 @@ export const McpAdminPage: FC = () => {
               <Stack spacing={1}>
                 <Typography component="h2" variant="h6">{client.name} — {client.enabled ? 'actif' : 'désactivé'}</Typography>
                 <Typography>{mcpTools.filter(({ value }) => client.tools?.includes(value)).map(({ label }) => label)
-                  .join(', ') || 'Aucun outil autorisé'}</Typography>
+                  .join(', ') || 'Aucun domaine autorisé'}</Typography>
                 <Stack spacing={1} direction={{ xs: 'column', sm: 'row' }}>
                   <Button sx={{ minHeight: 48 }} onClick={() => edit(client)} disabled={busy}>Modifier</Button>
                   <Button sx={{ minHeight: 48 }} disabled={busy}
@@ -156,6 +156,10 @@ export const McpAdminPage: FC = () => {
                 onChange={(event) => setEditor({ ...editor, name: event.target.value })} />
               <FormControlLabel label="Client actif" control={<Switch checked={editor.enabled} disabled={busy}
                 onChange={(_, enabled) => setEditor({ ...editor, enabled })} />} />
+              <Alert severity="warning">
+                Chaque domaine sélectionné autorise la lecture, la recherche, la création, la modification et la
+                suppression définitive, sans validation humaine.
+              </Alert>
               {mcpTools.map(({ value, label }) => <FormControlLabel key={value} label={label}
                 control={<Checkbox checked={editor.tools.includes(value)} disabled={busy}
                   onChange={(_, selected) => setEditor({
@@ -179,7 +183,7 @@ export const McpAdminPage: FC = () => {
               control={<Checkbox checked={confirmation.keepPrevious} disabled={busy}
                 onChange={(_, keepPrevious) => setConfirmation({ ...confirmation, keepPrevious })} />} />
           </> : <Typography>
-            {confirmation?.kind === 'disable' ? 'Les nouveaux dépôts seront bloqués. La validation reste disponible.'
+            {confirmation?.kind === 'disable' ? 'Les agents ne pourront plus lire ni modifier de données via MCP.'
               : 'Ce jeton cessera immédiatement de fonctionner.'}
           </Typography>}
         </DialogContent>

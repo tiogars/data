@@ -187,11 +187,9 @@ const Sidebar: FC<SidebarProps> = ({ open, onClose }) => {
   const location = useLocation();
   const { isAuthenticated, authMode } = useOidcAuth();
   const localRole = authMode === "local" ? getLocalSession()?.role : undefined;
-  const reviewOnly = localRole === "MCP_REVIEWER";
   const showMcpAdmin = isAuthenticated && (localRole === "ADMIN" || authMode === "oidc");
-  const showMcpReview = isAuthenticated && (reviewOnly || authMode === "oidc");
   const { data, isError, isLoading } = useListMenuItemsQuery(undefined, {
-    skip: !isAuthenticated || reviewOnly,
+    skip: !isAuthenticated,
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
   });
@@ -225,17 +223,14 @@ const Sidebar: FC<SidebarProps> = ({ open, onClose }) => {
       };
     };
 
-    const items = (reviewOnly ? [] : data?.items ?? [])
+    const items = (data?.items ?? [])
       .map(toSidebarItemData)
       .filter((item): item is SidebarItemData => item !== null);
     if (showMcpAdmin) items.push({
       id: "mcp-admin", label: "Paramétrage MCP", path: "/mcp-admin", icon: renderMenuItemIcon("settings"),
     });
-    if (showMcpReview) items.push({
-      id: "mcp-review", label: "Validation MCP", path: "/mcp-review", icon: renderMenuItemIcon("settings"),
-    });
     return items;
-  }, [data?.items, reviewOnly, showMcpAdmin, showMcpReview]);
+  }, [data?.items, showMcpAdmin]);
 
   const selectedExpandedGroupIds = useMemo(
     () => findExpandedGroupIdsForPath(dynamicItems, location.pathname),

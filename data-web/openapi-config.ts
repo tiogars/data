@@ -14,8 +14,7 @@ const config: ConfigFile = {
             exportName: "mcpApi",
             filterEndpoints: [
                 "getMcpState", "setMcpState", "createMcpClient", "updateMcpClient",
-                "rotateMcpToken", "revokeMcpToken", "listMcpProposals", "getMcpProposal",
-                "approveMcpProposal", "rejectMcpProposal",
+                "rotateMcpToken", "revokeMcpToken",
             ],
         },
         // android

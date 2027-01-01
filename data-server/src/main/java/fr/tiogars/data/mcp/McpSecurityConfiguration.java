@@ -46,8 +46,6 @@ import jakarta.servlet.http.HttpServletResponse;
 @Configuration(proxyBeanMethods = false)
 class McpSecurityConfiguration {
     static final String ADMIN = "/mcp-admin";
-    static final String REVIEW = "/mcp-review";
-    static final String REVIEW_ROLE = "MCP_REVIEWER";
 
     @Bean
     @Order(1)
@@ -80,14 +78,13 @@ class McpSecurityConfiguration {
         }
         var paths = PathPatternRequestMatcher.withDefaults();
         return stateless(http.securityMatchers(matchers -> matchers
-            .requestMatchers(ADMIN, ADMIN + "/**", REVIEW, REVIEW + "/**")
+            .requestMatchers(ADMIN, ADMIN + "/**")
             .requestMatchers(paths.matcher(HttpMethod.POST, "/user-account"),
                 paths.matcher(HttpMethod.PUT, "/user-account/{id}"),
                 paths.matcher(HttpMethod.DELETE, "/user-account/{id}"))))
             .oauth2ResourceServer(server -> server.authenticationManagerResolver(
                 new JwtIssuerAuthenticationManagerResolver(managers::get)))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(REVIEW, REVIEW + "/**").hasRole(REVIEW_ROLE)
                 .anyRequest().hasRole("ADMIN"))
             .build();
     }
@@ -140,9 +137,6 @@ class McpSecurityConfiguration {
         if (claim instanceof Map<?, ?> map && map.get("roles") instanceof List<?> roles) {
             if (roles.contains("gateway-admin")) {
                 authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
-            }
-            if (roles.contains("mcp-reviewer")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_" + REVIEW_ROLE));
             }
         }
     }

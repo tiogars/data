@@ -81,8 +81,8 @@ public class UserAccountCreationService {
 
     static String requireRole(String role) {
         String normalized = requireText(role, "Le role est obligatoire.").toUpperCase();
-        if (!java.util.Set.of("ADMIN", "USER", "MCP_REVIEWER").contains(normalized)) {
-            throw new IllegalArgumentException("Le role doit etre ADMIN, USER ou MCP_REVIEWER.");
+        if (!java.util.Set.of("ADMIN", "USER").contains(normalized)) {
+            throw new IllegalArgumentException("Le role doit etre ADMIN ou USER.");
         }
         return normalized;
     }

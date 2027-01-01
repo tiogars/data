@@ -96,7 +96,7 @@ public class SecurityConfiguration {
 							.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 							.requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
 							.requestMatchers("/server-info/domain-paths", "/auth/jwks", "/mcp/**").denyAll()
-							.requestMatchers("/mcp-admin", "/mcp-admin/**", "/mcp-review", "/mcp-review/**").authenticated();
+							.requestMatchers("/mcp-admin", "/mcp-admin/**").authenticated();
 					if (local.isEnabled()) {
 						auth.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll();
 					} else {

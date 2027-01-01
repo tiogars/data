@@ -13,7 +13,7 @@ public class UserAccountUpdateForm {
     @Schema(description = "Nouveau mot de passe en clair. Si vide, le mot de passe actuel est conserve.", example = "nouveauMotDePasse")
     private String password;
 
-    @Schema(description = "Le role de l'utilisateur (ADMIN, USER ou MCP_REVIEWER).", example = "ADMIN")
+    @Schema(description = "Le role de l'utilisateur (ADMIN ou USER).", example = "ADMIN")
     private String role;
 
     @Schema(description = "Indique si le compte est actif.", example = "true")

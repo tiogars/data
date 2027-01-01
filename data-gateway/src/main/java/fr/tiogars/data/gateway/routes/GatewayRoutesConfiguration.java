@@ -32,8 +32,7 @@ public class GatewayRoutesConfiguration {
 	) {
 		var builder = route("data_server_routes")
 				.route(path("/api/**"), http())
-				.route(path("/mcp-admin").or(path("/mcp-admin/**"))
-						.or(path("/mcp-review")).or(path("/mcp-review/**")), http());
+				.route(path("/mcp-admin").or(path("/mcp-admin/**")), http());
 
 		builder = builder.route(request -> domainPathRegistry.matches(request.path()), http());
 

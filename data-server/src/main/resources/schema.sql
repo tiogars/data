@@ -180,3 +180,5 @@ CREATE TABLE IF NOT EXISTS sync_deletion_event (
     resource_id TEXT NOT NULL,
     deleted_at TIMESTAMP WITH TIME ZONE NOT NULL
 );;
+
+UPDATE user_account SET role = 'USER', enabled = FALSE WHERE role = 'MCP_REVIEWER';;

@@ -135,7 +135,8 @@ public class McpAccessService {
                 .map(client -> new Agent(client.id, token.id, Set.copyOf(client.tools))));
     }
 
-    void requireTool(Agent agent, Client client, McpTool tool) {
+    void requireTool(Agent agent, McpTool tool) {
+        Client client = lockClient(agent.clientId());
         if (!enabled() || !client.enabled || !client.tools.contains(tool)
             || tokens.findByIdAndClientId(agent.tokenId(), client.id).filter(token -> token.validAt(Instant.now())).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Outil MCP non autorise.");
@@ -180,7 +181,7 @@ public class McpAccessService {
         String name,
         @Schema(description = "Autoriser les jetons de ce client.", example = "true", requiredMode = Schema.RequiredMode.REQUIRED)
         Boolean enabled,
-        @Schema(description = "Liste des outils autorises ; vide par defaut.", example = "[\"PROPOSE_BRAND\"]",
+        @Schema(description = "Domaines autorises pour le CRUD et la recherche ; vide par defaut.", example = "[\"BRAND\"]",
             requiredMode = Schema.RequiredMode.REQUIRED)
         Set<McpTool> tools
     ) {}

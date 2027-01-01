@@ -10,7 +10,7 @@ public class UserAccount {
     @Schema(description = "Le nom de connexion de l'utilisateur.", example = "admin")
     private String username;
 
-    @Schema(description = "Le role de l'utilisateur (ADMIN, USER ou MCP_REVIEWER).", example = "ADMIN")
+    @Schema(description = "Le role de l'utilisateur (ADMIN ou USER).", example = "ADMIN")
     private String role;
 
     @Schema(description = "Indique si le compte est actif.", example = "true")
