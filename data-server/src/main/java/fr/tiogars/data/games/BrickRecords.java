@@ -30,26 +30,30 @@ public class BrickRecords {
         this.search = search;
     }
 
-    /** Crée une brique sans image. */
-    public BrickRecord create(String number, String title, List<String> tags) {
+    /** Crée une brique avec une image facultative. */
+    public BrickRecord create(String number, String title, List<String> tags, String image) {
         BrickCreationForm form = new BrickCreationForm();
         form.setNumber(number);
         form.setTitle(title);
         form.setTags(tags);
+        form.setImageBase64(image);
         return record(bricks.createBrick(form));
     }
 
-    /** Lit une brique sans inclure son image. */
+    /** Lit une brique et son image. */
     public BrickRecord get(String id) {
         return record(get.getBrickById(id));
     }
 
-    /** Modifie les données textuelles sans toucher à l'image. */
-    public BrickRecord update(String id, String number, String title, List<String> tags) {
+    /** Modifie une brique en conservant son image si elle n'est pas fournie. */
+    public BrickRecord update(String id, String number, String title, List<String> tags, String image) {
         Brick value = get.getBrickById(id);
         value.setNumber(number);
         value.setTitle(title);
         value.setTags(tags);
+        if (image != null) {
+            value.setImageBase64(image);
+        }
         return record(update.updateBrick(id, value));
     }
 
@@ -58,18 +62,18 @@ public class BrickRecords {
         delete.deleteBrickById(id);
     }
 
-    /** Recherche les briques, sans retourner leurs images. */
+    /** Recherche les briques et leurs images. */
     public SearchPage search(int page, int size, String query) {
         var result = search.searchBricks(page, size, query);
         return new SearchPage(result.getItems().stream().map(BrickRecords::record).toList(), result.getCount(), page, size);
     }
 
     private static BrickRecord record(Brick value) {
-        return new BrickRecord(value.getId(), value.getNumber(), value.getTitle(), value.getTags());
+        return new BrickRecord(value.getId(), value.getNumber(), value.getTitle(), value.getTags(), value.getImageBase64());
     }
 
-    /** Données textuelles d'une brique. */
-    public record BrickRecord(String id, String number, String title, List<String> tags) {}
+    /** Données d'une brique. */
+    public record BrickRecord(String id, String number, String title, List<String> tags, String image) {}
 
     /** Page des résultats de recherche. */
     public record SearchPage(List<BrickRecord> items, long total, int page, int size) {}

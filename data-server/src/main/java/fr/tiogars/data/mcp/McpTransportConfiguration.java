@@ -111,6 +111,8 @@ class McpTransportConfiguration {
             required.forEach(field -> fields.putIfAbsent(field, text(255)));
             if (domain == McpTool.BRICK) {
                 fields.put("tags", Map.of("type", "array", "maxItems", 30, "items", text(100)));
+                fields.put("image", Map.of("type", "string", "maxLength", 2048,
+                    "description", "URL de l'image ; vide pour la supprimer, omise pour la conserver lors d'une modification."));
             } else {
                 fields.put("description", text(255));
             }
